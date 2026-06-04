@@ -1,0 +1,16 @@
+{
+  "name": "multicotizador",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"pnpm --filter @multicotizador/server dev\" \"pnpm --filter @multicotizador/client dev\"",
+    "build": "pnpm --filter @multicotizador/server build && pnpm --filter @multicotizador/client build",
+    "db:migrate": "pnpm --filter @multicotizador/server db:migrate",
+    "db:seed": "pnpm --filter @multicotizador/server db:seed",
+    "db:studio": "pnpm --filter @multicotizador/server db:studio",
+    "test": "pnpm --filter @multicotizador/server test"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

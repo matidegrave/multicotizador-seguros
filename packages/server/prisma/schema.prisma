@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── CLIENTE ──────────────────────────────────────────────────────────────────
+model Cliente {
+  id              String       @id @default(cuid())
+  nombre          String
+  apellido        String
+  dni             String       @unique
+  fechaNacimiento DateTime
+  telefono        String
+  email           String?
+  localidad       String
+  codigoPostal    String
+  creadoEn        DateTime     @default(now())
+  actualizadoEn   DateTime     @updatedAt
+  cotizaciones    Cotizacion[]
+
+  @@index([dni])
+}
+
+// ── COTIZACIÓN ────────────────────────────────────────────────────────────────
+model Cotizacion {
+  id        String   @id @default(cuid())
+
+  // Referencia al cliente (opcional: puede cotizarse sin guardar cliente)
+  clienteId String?
+  cliente   Cliente? @relation(fields: [clienteId], references: [id])
+
+  // Datos del vehículo (inline para Fase 1; en Fase 2 se puede extraer a tabla propia)
+  patente              String
+  marca                String
+  modelo               String
+  anio                 Int
+  version              String?
+  codigoInfoauto       String?
+  uso                  String   // 'particular' | 'comercial'
+  sumaAsegurada        Float?
+
+  // Qué coberturas se cotizaron
+  coberturasSolicitadas String[]
+
+  // Mensaje generado listo para WhatsApp
+  mensajeWhatsApp String? @db.Text
+
+  // Metadata
+  creadoEn   DateTime @default(now())
+  duracionMs Int?
+
+  resultados ResultadoCotizacion[]
+
+  @@index([patente])
+  @@index([clienteId])
+  @@index([creadoEn])
+}
+
+// ── RESULTADO POR COMPAÑÍA ───────────────────────────────────────────────────
+model ResultadoCotizacion {
+  id           String     @id @default(cuid())
+  cotizacionId String
+  cotizacion   Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+
+  aseguradoraId     String
+  aseguradoraNombre String
+  cobertura         String    // TipoCobertura: 'RC' | 'TC' | 'TR_FRANQUICIA'
+  coberturaNombre   String
+  premioMensual     Float
+  premioAnual       Float
+  franquicia        Float?
+  beneficios        String[]
+  estado            String    // 'ok' | 'sin_respuesta' | 'error'
+  error             String?
+  esMock            Boolean   @default(true)
+
+  creadoEn DateTime @default(now())
+
+  @@index([cotizacionId])
+  @@index([aseguradoraId])
+}
+
+// ── ASEGURADORA (config, credenciales, flag mock) ────────────────────────────
+model Aseguradora {
+  id               String   @id   // ej. 'mercantil-andina'
+  nombre           String
+  activa           Boolean  @default(true)
+  usarMock         Boolean  @default(true)
+  // NOTA DE SEGURIDAD: credenciales se almacenan encriptadas (AES-256).
+  // Fase 2: implementar encriptación al guardar y desencriptar al leer.
+  credenciales     Json?
+  endpoint         String?
+  creadoEn         DateTime @default(now())
+  actualizadoEn    DateTime @updatedAt
+}
+
+// ── USUARIO DEL SISTEMA (Fase 2) ─────────────────────────────────────────────
+// TODO Fase 2: habilitar cuando se implemente login
+// model Usuario {
+//   id       String @id @default(cuid())
+//   email    String @unique
+//   nombre   String
+//   rol      String // 'admin' | 'vendedor'
+//   hashClave String
+//   activo   Boolean @default(true)
+//   creadoEn DateTime @default(now())
+// }
